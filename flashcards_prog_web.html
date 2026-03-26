@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flashcards — Programação Web Avançada</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --purple: #7C3AED;
+    --purple-light: #EDE9FE;
+    --teal: #0D9488;
+    --teal-light: #CCFBF1;
+    --amber: #D97706;
+    --amber-light: #FEF3C7;
+    --coral: #E11D48;
+    --coral-light: #FFE4E6;
+    --blue: #2563EB;
+    --blue-light: #DBEAFE;
+    --green: #16A34A;
+    --green-light: #DCFCE7;
+    --bg: #0F0A1E;
+    --card-bg: #1A1133;
+    --surface: #241847;
+    --text: #F1EFF9;
+    --muted: #A89DC8;
+    --border: rgba(255,255,255,0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BACKGROUND DECORATION */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.18) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -150px; right: -150px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(13,148,136,0.15) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .page { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  /* HEADER */
+  header { text-align: center; margin-bottom: 3rem; }
+  .header-tag {
+    display: inline-block;
+    background: linear-gradient(135deg, var(--purple), var(--teal));
+    color: #fff;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 99px;
+    margin-bottom: 1rem;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--muted) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 0.75rem;
+  }
+  header p { color: var(--muted); font-size: 15px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 8px; margin-bottom: 2rem; background: var(--card-bg); padding: 6px; border-radius: 14px; border: 1px solid var(--border); }
+  .tab-btn {
+    flex: 1; padding: 10px 16px; border: none; border-radius: 10px;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    background: transparent; color: var(--muted); transition: all 0.2s;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, var(--purple), #9333EA);
+    color: #fff;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* RESUMO CARDS */
+  .topic { border-radius: 16px; padding: 1.25rem 1.5rem; margin-bottom: 14px; border: 1px solid var(--border); position: relative; overflow: hidden; }
+  .topic::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .topic-purple { background: linear-gradient(135deg, #1C1040 0%, #160D38 100%); }
+  .topic-purple::before { background: linear-gradient(90deg, var(--purple), #9333EA); }
+  .topic-teal { background: linear-gradient(135deg, #071E1B 0%, #0A2824 100%); }
+  .topic-teal::before { background: linear-gradient(90deg, var(--teal), #34D399); }
+  .topic-blue { background: linear-gradient(135deg, #0D1A38 0%, #0F2040 100%); }
+  .topic-blue::before { background: linear-gradient(90deg, var(--blue), #60A5FA); }
+  .topic-amber { background: linear-gradient(135deg, #1E1404 0%, #261800 100%); }
+  .topic-amber::before { background: linear-gradient(90deg, var(--amber), #FCD34D); }
+
+  .topic-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .topic-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .icon-purple { background: rgba(124,58,237,0.25); }
+  .icon-teal { background: rgba(13,148,136,0.25); }
+  .icon-blue { background: rgba(37,99,235,0.25); }
+  .icon-amber { background: rgba(217,119,6,0.25); }
+  .topic-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #fff; }
+  .topic-body { font-size: 13.5px; color: #C4B8E0; line-height: 1.7; }
+  .topic-body li { margin-left: 16px; margin-bottom: 5px; list-style: disc; }
+  .topic-body li::marker { color: var(--muted); }
+  code {
+    background: rgba(255,255,255,0.07);
+    color: #A5F3FC;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 12.5px;
+    font-family: 'Courier New', monospace;
+  }
+  .hl-purple { color: #C4B5FD; font-weight: 500; }
+  .hl-teal { color: #5EEAD4; font-weight: 500; }
+  .hl-amber { color: #FCD34D; font-weight: 500; }
+
+  /* FLASHCARDS */
+  .fc-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .fc-progress-wrap { flex: 1; height: 6px; background: var(--surface); border-radius: 99px; overflow: hidden; margin: 0 14px; }
+  .fc-progress-bar { height: 100%; background: linear-gradient(90deg, var(--purple), var(--teal)); border-radius: 99px; transition: width 0.4s ease; }
+  .fc-counter { font-size: 13px; color: var(--muted); white-space: nowrap; }
+
+  /* THE CARD */
+  .card-scene { perspective: 1200px; height: 240px; cursor: pointer; margin-bottom: 1.25rem; }
+  .card-body { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .card-scene.flipped .card-body { transform: rotateY(180deg); }
+  .card-face { position: absolute; inset: 0; border-radius: 20px; padding: 1.75rem 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; backface-visibility: hidden; border: 1px solid var(--border); }
+  .card-front {
+    background: linear-gradient(145deg, #1E1340 0%, #150E30 100%);
+    box-shadow: 0 0 0 1px rgba(124,58,237,0.3), 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .card-back {
+    background: linear-gradient(145deg, #071E1E 0%, #051418 100%);
+    box-shadow: 0 0 0 1px rgba(13,148,136,0.3), 0 20px 60px rgba(0,0,0,0.5);
+    transform: rotateY(180deg);
+  }
+  .card-badge {
+    font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500;
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 1rem;
+  }
+  .badge-q { background: rgba(124,58,237,0.2); color: #C4B5FD; border: 1px solid rgba(124,58,237,0.3); }
+  .badge-a { background: rgba(13,148,136,0.2); color: #5EEAD4; border: 1px solid rgba(13,148,136,0.3); }
+  .card-q-text { font-family: 'Syne', sans-serif; font-size: 17px; font-weight: 700; color: #F1EFF9; line-height: 1.5; }
+  .card-a-text { font-size: 14.5px; color: #A7F3D0; line-height: 1.65; }
+  .card-tap { font-size: 12px; color: var(--muted); margin-top: 1.25rem; opacity: 0.7; }
+
+  /* NAV */
+  .nav-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: center; }
+  .nav-btn {
+    padding: 10px 22px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card-bg); color: var(--text); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover:not(:disabled) { background: var(--surface); border-color: rgba(124,58,237,0.4); }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-btn-prev { text-align: left; }
+  .nav-btn-next { text-align: right; }
+  .shuffle-btn {
+    padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card-bg); color: var(--muted); cursor: pointer;
+    font-size: 18px; transition: all 0.2s; line-height: 1;
+  }
+  .shuffle-btn:hover { background: var(--surface); color: #fff; }
+  .ask-btn {
+    width: 100%; margin-top: 12px; padding: 12px;
+    border-radius: 12px; border: 1px solid rgba(124,58,237,0.3);
+    background: rgba(124,58,237,0.08); color: #C4B5FD;
+    cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    transition: all 0.2s;
+  }
+  .ask-btn:hover { background: rgba(124,58,237,0.15); }
+
+  /* CATEGORY DOTS */
+  .cat-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .cat-dot {
+    padding: 5px 12px; border-radius: 99px; font-size: 12px; cursor: pointer;
+    border: 1px solid transparent; transition: all 0.15s; font-weight: 500;
+  }
+  .cat-dot.active-cat { opacity: 1 !important; }
+  .cat-dot:not(.active-cat) { opacity: 0.45; }
+  .cat-all { background: rgba(255,255,255,0.07); color: #fff; border-color: rgba(255,255,255,0.15); }
+  .cat-http { background: rgba(124,58,237,0.15); color: #C4B5FD; border-color: rgba(124,58,237,0.3); }
+  .cat-rest { background: rgba(13,148,136,0.15); color: #5EEAD4; border-color: rgba(13,148,136,0.3); }
+  .cat-flask { background: rgba(37,99,235,0.15); color: #93C5FD; border-color: rgba(37,99,235,0.3); }
+  .cat-struct { background: rgba(217,119,6,0.15); color: #FCD34D; border-color: rgba(217,119,6,0.3); }
+
+  /* SCORE */
+  .score-row { display: flex; gap: 10px; margin-top: 12px; }
+  .score-btn {
+    flex: 1; padding: 9px; border-radius: 10px; border: 1px solid; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500; transition: all 0.2s;
+  }
+  .btn-know { background: rgba(22,163,74,0.1); color: #4ADE80; border-color: rgba(22,163,74,0.3); }
+  .btn-know:hover { background: rgba(22,163,74,0.2); }
+  .btn-review { background: rgba(225,29,72,0.1); color: #FB7185; border-color: rgba(225,29,72,0.3); }
+  .btn-review:hover { background: rgba(225,29,72,0.2); }
+
+  .score-display { text-align: center; margin-top: 1rem; font-size: 13px; color: var(--muted); }
+  .score-display span { font-weight: 700; }
+  .score-green { color: #4ADE80; }
+  .score-red { color: #FB7185; }
+
+  @keyframes cardPop {
+    0% { transform: scale(0.96); opacity: 0.7; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .card-scene { animation: cardPop 0.25s ease; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="header-tag">✦ Estudo em Flash ✦</div>
+    <h1>Programação Web Avançada</h1>
+    <p>Resumo + 15 flashcards baseados no gabarito da prova</p>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('resumo',this)">📋 Resumo</button>
+    <button class="tab-btn" onclick="showTab('flashcards',this)">🃏 Flashcards</button>
+  </div>
+
+  <!-- ===================== RESUMO ===================== -->
+  <div id="resumo" class="section active">
+
+    <div class="topic topic-purple">
+      <div class="topic-header">
+        <div class="topic-icon icon-purple">🐍</div>
+        <div class="topic-title">Módulo http.server do Python</div>
+      </div>
+      <div class="topic-body"><ul>
+        <li>Voltado para fins <span class="hl-purple">didáticos e desenvolvimento local</span> — não recomendado para produção.</li>
+        <li>Limitações: sem suporte a <strong>paralelismo</strong>, <strong>HTTPS</strong> nem compatibilidade com <strong>WSGI</strong>.</li>
+        <li><code>BaseHTTPRequestHandler</code>: classe abstrata com métodos <code>do_GET</code>, <code>do_POST</code>, <code>do_PUT</code>, <code>do_DELETE</code> para tratar verbos HTTP.</li>
+      </ul></div>
+    </div>
+
+    <div class="topic topic-teal">
+      <div class="topic-header">
+        <div class="topic-icon icon-teal">🔗</div>
+        <div class="topic-title">Arquitetura REST</div>
+      </div>
+      <div class="topic-body"><ul>
+        <li><span class="hl-teal">6 restrições:</span> separação cliente-servidor, statelessness, cache, interface uniforme, sistema em camadas e código sob demanda (opcional).</li>
+        <li>HTTPS <strong>não</strong> é restrição REST — é característica do protocolo HTTP.</li>
+        <li><span class="hl-teal">DELETE</span> bem-sucedido → <code>204 No Content</code> · <span class="hl-teal">POST</span> bem-sucedido → <code>201 Created</code></li>
+        <li>Rota inexistente → <code>404 Not Found</code> com <code>{"error": "Route not found"}</code></li>
+      </ul></div>
+    </div>
+
+    <div class="topic topic-blue">
+      <div class="topic-header">
+        <div class="topic-icon icon-blue">⚗️</div>
+        <div class="topic-title">Flask — Conceitos Essenciais</div>
+      </div>
+      <div class="topic-body"><ul>
+        <li>Primeiro passo obrigatório: <code>Flask(__name__)</code> — o "coração" da aplicação.</li>
+        <li><span class="hl-purple">Blueprints</span>: separação de responsabilidades e modularização — facilitam escalabilidade, manutenção e trabalho em equipe.</li>
+        <li><span class="hl-purple">Application Factory</span> (<code>create_app</code>): instâncias com configs diferentes (dev, prod, test) e suporte a testes automatizados.</li>
+        <li><code>if __name__ == '__main__':</code> → o servidor roda <strong>apenas</strong> quando o script é executado diretamente.</li>
+      </ul></div>
+    </div>
+
+    <div class="topic topic-amber">
+      <div class="topic-header">
+        <div class="topic-icon icon-amber">🏗️</div>
+        <div class="topic-title">Projeto Flask Modularizado</div>
+      </div>
+      <div class="topic-body"><ul>
+        <li><code>__init__.py</code>: define o diretório como pacote Python e implementa <code>create_app</code>.</li>
+        <li><code>venv/</code>: isola dependências do projeto, evitando conflitos com outras aplicações Python.</li>
+        <li><code>SECRET_KEY</code> no <code>config.py</code>: assina cookies de sessão e protege dados sensíveis.</li>
+        <li><code>Blueprint('main', __name__)</code>: cria o blueprint <em>main</em>. Com prefixo <code>/calc</code>:
+          <br>URL completa: <span class="hl-amber">http://localhost:5000/calc/soma/7/3</span></li>
+      </ul></div>
+    </div>
+
+  </div>
+
+  <!-- ===================== FLASHCARDS ===================== -->
+  <div id="flashcards" class="section">
+
+    <div class="cat-row" id="catRow">
+      <span class="cat-dot cat-all active-cat" onclick="filterCat('all',this)">Todos (15)</span>
+      <span class="cat-dot cat-http" onclick="filterCat('http',this)">🐍 http.server</span>
+      <span class="cat-dot cat-rest" onclick="filterCat('rest',this)">🔗 REST</span>
+      <span class="cat-dot cat-flask" onclick="filterCat('flask',this)">⚗️ Flask</span>
+      <span class="cat-dot cat-struct" onclick="filterCat('struct',this)">🏗️ Estrutura</span>
+    </div>
+
+    <div class="fc-meta">
+      <span class="fc-counter" id="fcCounter">1 / 15</span>
+      <div class="fc-progress-wrap"><div class="fc-progress-bar" id="fcBar" style="width:6.66%"></div></div>
+      <span class="fc-counter score-display" style="margin:0"><span class="score-green" id="scoreKnow">0</span> ✓ <span class="score-red" id="scoreReview">0</span> ✗</span>
+    </div>
+
+    <div class="card-scene" id="cardScene" onclick="flipCard()">
+      <div class="card-body" id="cardBody">
+        <div class="card-face card-front">
+          <div class="card-badge badge-q">Pergunta</div>
+          <div class="card-q-text" id="cardQ"></div>
+          <div class="card-tap">Toque para ver a resposta</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-badge badge-a">Resposta</div>
+          <div class="card-a-text" id="cardA"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="score-row" id="scoreRow" style="display:none">
+      <button class="score-btn btn-know" onclick="markKnow()">✓ Sabia!</button>
+      <button class="score-btn btn-review" onclick="markReview()">✗ Revisar</button>
+    </div>
+
+    <div class="nav-row" style="margin-top:10px">
+      <button class="nav-btn nav-btn-prev" id="prevBtn" onclick="prev()" disabled>← Anterior</button>
+      <button class="shuffle-btn" onclick="shuffle()" title="Embaralhar">⇄</button>
+      <button class="nav-btn nav-btn-next" id="nextBtn" onclick="next()">Próximo →</button>
+    </div>
+
+    <button class="ask-btn" onclick="askMore()">Aprofundar este tópico ↗</button>
+  </div>
+</div>
+
+<script>
+const ALL_CARDS = [
+  { cat:'http', q:"Qual é o principal propósito do módulo http.server do Python?", a:"Facilitar o desenvolvimento e teste local de aplicações web, servindo como ferramenta educacional. Não é indicado para produção (sem suporte a HTTPS, paralelismo ou WSGI)." },
+  { cat:'http', q:"Qual classe define os métodos do_GET, do_POST, do_PUT e do_DELETE no http.server?", a:"BaseHTTPRequestHandler — classe abstrata que deve ser implementada em subclasses para tratar os verbos HTTP." },
+  { cat:'rest', q:"Cite as 6 restrições do estilo arquitetônico REST.", a:"1) Separação cliente-servidor · 2) Statelessness · 3) Cache · 4) Interface uniforme · 5) Sistema em camadas · 6) Código sob demanda (opcional)." },
+  { cat:'rest', q:"HTTPS é uma restrição do REST?", a:"Não. HTTPS é uma característica do protocolo HTTP, não do estilo arquitetônico REST." },
+  { cat:'rest', q:"Qual código HTTP retorna um DELETE bem-sucedido no servidor RESTful?", a:"204 No Content — operação realizada com sucesso, mas sem conteúdo a retornar no corpo." },
+  { cat:'rest', q:"Qual código HTTP retorna um POST bem-sucedido ao criar um usuário?", a:"201 Created — acompanhado do corpo com os dados do novo recurso, ex: {\"name\":\"Charlie\",\"id\":3}." },
+  { cat:'rest', q:"O que o servidor retorna ao acessar uma rota inexistente, como /usuarios?", a:"404 Not Found com o corpo {\"error\": \"Route not found\"}." },
+  { cat:'flask', q:"Qual é o primeiro passo obrigatório para criar uma aplicação Flask funcional?", a:"Criar uma instância da aplicação com Flask(__name__) — é o \"coração\" da app, necessário para localizar arquivos e recursos." },
+  { cat:'flask', q:"Qual é o principal benefício dos Blueprints no Flask?", a:"Promover separação de responsabilidades e modularização — facilita escalabilidade, manutenção, trabalho em equipe e reutilização de componentes." },
+  { cat:'flask', q:"Qual é a URL completa para somar 7 e 3 usando o Blueprint calculadora com prefixo /calc?", a:"http://localhost:5000/calc/soma/7/3" },
+  { cat:'flask', q:"Por que usar Application Factory é uma boa prática no Flask?", a:"Permite criar instâncias com configurações diferentes (dev, produção, testes) e facilita testes automatizados e modularização." },
+  { cat:'flask', q:"Para que serve o condicional if __name__ == '__main__': no app.py?", a:"Garante que o servidor Flask rode apenas quando o script for executado diretamente, evitando execução indesejada ao importar como módulo." },
+  { cat:'struct', q:"Qual é o papel do arquivo __init__.py dentro do pacote app no Flask?", a:"Define o diretório como pacote Python e implementa a função factory create_app, registrando blueprints e inicializando extensões." },
+  { cat:'struct', q:"O que faz a linha: main = Blueprint('main', __name__)?", a:"Cria um blueprint chamado 'main'. O __name__ ajuda o Flask a localizar recursos relativos ao módulo." },
+  { cat:'struct', q:"Qual a função da SECRET_KEY no config.py e onde deve ficar em produção?", a:"Assina cookies de sessão e protege dados sensíveis. Em produção deve ser armazenada como variável de ambiente, não no código." },
+];
+
+let deck = [...ALL_CARDS];
+let current = 0;
+let flipped = false;
+let scoreKnow = 0;
+let scoreReview = 0;
+
+function render() {
+  const c = deck[current];
+  document.getElementById('cardQ').textContent = c.q;
+  document.getElementById('cardA').textContent = c.a;
+  const total = deck.length;
+  document.getElementById('fcCounter').textContent = `${current+1} / ${total}`;
+  document.getElementById('fcBar').style.width = `${((current+1)/total)*100}%`;
+  document.getElementById('prevBtn').disabled = current === 0;
+  document.getElementById('nextBtn').disabled = current === deck.length - 1;
+  document.getElementById('cardScene').classList.remove('flipped');
+  flipped = false;
+  document.getElementById('scoreRow').style.display = 'none';
+  // reanimate
+  const scene = document.getElementById('cardScene');
+  scene.style.animation = 'none';
+  void scene.offsetWidth;
+  scene.style.animation = 'cardPop 0.25s ease';
+}
+
+function flipCard() {
+  flipped = !flipped;
+  document.getElementById('cardScene').classList.toggle('flipped', flipped);
+  if (flipped) document.getElementById('scoreRow').style.display = 'flex';
+}
+
+function next() { if (current < deck.length-1) { current++; render(); } }
+function prev() { if (current > 0) { current--; render(); } }
+
+function markKnow() {
+  scoreKnow++;
+  document.getElementById('scoreKnow').textContent = scoreKnow;
+  if (current < deck.length-1) { current++; render(); }
+}
+function markReview() {
+  scoreReview++;
+  document.getElementById('scoreReview').textContent = scoreReview;
+  if (current < deck.length-1) { current++; render(); }
+}
+
+function shuffle() {
+  deck = [...deck].sort(() => Math.random() - 0.5);
+  current = 0;
+  render();
+}
+
+function filterCat(cat, el) {
+  document.querySelectorAll('.cat-dot').forEach(d => d.classList.remove('active-cat'));
+  el.classList.add('active-cat');
+  deck = cat === 'all' ? [...ALL_CARDS] : ALL_CARDS.filter(c => c.cat === cat);
+  current = 0;
+  scoreKnow = 0; scoreReview = 0;
+  document.getElementById('scoreKnow').textContent = 0;
+  document.getElementById('scoreReview').textContent = 0;
+  render();
+}
+
+function showTab(name, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function askMore() {
+  const q = deck[current].q;
+  if (window.opener) { window.opener.postMessage(q, '*'); }
+  else { prompt('Copie e cole no chat:', 'Pode me explicar melhor: ' + q); }
+}
+
+render();
+</script>
+</body>
+</html>
